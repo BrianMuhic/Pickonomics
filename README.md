@@ -85,6 +85,19 @@ curl -H "Authorization: Bearer $CRON_SECRET" \
   "http://localhost:3000/api/cron/pick-reminders?force=1"
 ```
 
+## Automatic score updates
+
+`/api/cron/fetch-scores` pulls the current week (and the previous week, when a game is still open) from ESPN for every sport that has a league, then records weekly results once the picked games are final. Leaderboards read those scores, so members no longer need to press **Fetch scores** after games end.
+
+The job is scheduled every hour from **13:00 through 06:00 UTC** (8:00am–1:00am Eastern standard time, 9:00am–2:00am during daylight saving). Each hour is its own entry in `vercel.json` because Hobby cron jobs can only run once per day, and Hobby may start a job any time during that hour. A run skips ESPN when every relevant game is still upcoming, or already final and more than a day old. The **Fetch scores** button still works for an immediate refresh.
+
+On Pro, those entries can be replaced with a single `*/15 * * * *` schedule if you want updates during games instead of about once an hour.
+
+```bash
+curl -H "Authorization: Bearer $CRON_SECRET" \
+  "http://localhost:3000/api/cron/fetch-scores"
+```
+
 ## Deploy to Vercel + Neon
 
 ### 1. Create a Neon database
@@ -107,7 +120,7 @@ curl -H "Authorization: Bearer $CRON_SECRET" \
 | `SESSION_SECRET` | Random string, at least 32 characters |
 | `ADMIN_EMAILS` | Your admin email(s), comma-separated |
 | `APP_URL` | Your Vercel URL, e.g. `https://weeklypickem.vercel.app` |
-| `CRON_SECRET` | Random string, at least 16 characters (secures the pick reminder cron) |
+| `CRON_SECRET` | Random string, at least 16 characters (secures the pick reminder and score sync crons) |
 
 4. Deploy. The build runs `prisma migrate deploy` automatically to set up the schema.
 
